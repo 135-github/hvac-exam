@@ -1,0 +1,21 @@
+.cet {max-width: 980px; margin: 0 auto; padding: 24px 32px 64px; color: var(--ink);}
+.cet .intro,.cet .section-head {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;}
+.cet .intro {padding: 12px 0 24px; border-bottom:2px solid var(--green);}
+.cet .intro h1 {margin:0; font-size:clamp(32px,5vw,52px); line-height:1.2;}
+.cet .intro p {margin:8px 0;}
+.cet #countdown {font-size:clamp(18px,3vw,28px); color:var(--green);}
+.cet .sheet {padding:22px; margin:18px 0; border:1px solid var(--line); border-radius:12px; background:var(--card);}
+.cet h2,.cet h3 {margin:0 0 10px;}
+.cet h3 {margin-top:16px; font-size:1.12rem;}
+.cet label,.cet select,.cet button,.cet textarea {font:inherit;}
+.cet select,.cet button {padding:8px 12px; min-height:44px; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:6px;}
+.cet .task {display:flex; align-items:baseline; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); cursor:pointer;}
+.cet input[type=checkbox] {width:18px; height:18px; flex:none; accent-color:var(--green);}
+.cet .note,.cet #progress,.cet footer {font-size:.92rem; color:var(--muted);}
+.cet textarea {width:100%; min-height:112px; padding:12px; background:var(--card); color:inherit; border:1px solid var(--line);}
+.cet .choice {display:block; margin:7px 0; width:100%; text-align:left;}
+.cet details {margin-top:12px;}
+.cet summary {cursor:pointer;}
+.cet .passage {max-width:70ch; line-height:1.75;}
+.cet footer a {text-decoration:underline;}
+@media(max-width:600px){.cet{padding:16px 14px 40px}.cet .sheet{padding:15px}.cet .section-head label{font-size:.9rem}}
