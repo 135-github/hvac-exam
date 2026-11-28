@@ -12,3 +12,11 @@ html[data-theme=battleground] :is(.task,.panel,.reviewnote,.site-header){backgro
 html[data-theme=battleground] .hero{background:#30473b}html[data-theme=battleground] .practice{color:#172b21}
 html[data-theme=battleground] .index,html[data-theme=battleground] select,html[data-theme=battleground] textarea{color:#172b21}html[data-theme=battleground] .links a,html[data-theme=battleground] footer a{color:#e7d474}
 @media(max-width:650px){.site-header{padding:12px 16px}.course-switch small{font-size:.8rem}}
+
+.answergrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:.55rem;margin:.75rem 0 1rem}
+.answergrid label{display:flex;flex-direction:column;align-items:flex-start;font-size:.9rem}
+.answergrid select{min-width:58px;padding:.3rem}
+#resources a,.practice>a{display:inline-block;margin:.25rem .7rem .25rem 0}
+#viewer summary{font-weight:600;margin:.45rem 0;cursor:pointer}
+#paper-preview iframe{background:white;border-radius:.5rem}
+#papers{width:100%;max-width:28rem}.work>.panel{margin-bottom:1rem}
