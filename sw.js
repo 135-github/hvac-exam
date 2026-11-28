@@ -1,6 +1,6 @@
 /* Versioned, complete offline bundle. A waiting update activates only on user request. */
 'use strict';
-const CACHE='study-pocket-20261128-cet4-past-papers-v1';
+const CACHE='study-pocket-20261128-cet4-training-v2';
 const BASE=new URL('./',self.location.href);
 const FILES=["index.html", "app.js", "style.css", "courses.css", "questions.js", "favicon.svg", "study-extras.js", "study-extras.css", "manifest.webmanifest", "electric/index.html", "electric/app.js", "electric/electric.css", "electric/questions.js", "construction/index.html", "construction/app.js", "construction/construction.css", "construction/questions.js", "construction/review.txt", "review/hvac.html", "review/electric.html", "review/construction.html", "review/review.css", "review/review.js"];
 FILES.push('migration/index.html','migration/app.js','migration/store.js','migration/engine.js','migration/style.css','migration/manifests/hvac.json');
@@ -10,7 +10,7 @@ FILES.push('electric/labs.css','electric/review-lab.js','electric/circuit-lab.js
 FILES.push('electric/memory-deck.js');
 FILES.push('electric/checkpoint.js');
 FILES.push('cet4/index.html','cet4/cet4.css','cet4/study.js');
-FILES.push('cet4/original.html','cet4/planner.css','cet4/planner.js','cet4/plan.js','cet4/papers.js','cet4/cet4-offline.html');
+FILES.push('cet4/original.html','cet4/planner.css','cet4/planner.js','cet4/training.js','cet4/plan.js','cet4/papers.js','cet4/cet4-offline.html');
 const urls=FILES.map(file=>new URL(file,BASE).href);
 const paths=new Set(urls.map(url=>new URL(url).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
