@@ -45,7 +45,14 @@ function validate(x) {
  return x;
 }
 try {const raw=localStorage.getItem(key);if(raw)state=validate(JSON.parse(raw));} catch {$('#storage').textContent='本机记录未能读取，可以导入备份。'}
-function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{$('#storage').textContent='浏览器未能保存，请导出学习记录。'}}
+let unsaved=false;
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(state));unsaved=false;}
+ catch{unsaved=true;$('#storage').textContent='浏览器未能保存，请导出学习记录。';}
+}
+window.addEventListener('study-before-update',event=>{
+ if(unsaved){save();if(unsaved){event.preventDefault();alert('学习记录尚未保存，请先导出备份。');}}
+});
 function sheet(){const id=paper().id;return state.sheets[id] ||= {picks:{},text:{}};}
 function draft(root,title,k,placeholder){
  const label=el('label','',title),area=el('textarea');area.value=sheet().text[k]||'';area.placeholder=placeholder;
@@ -185,4 +192,3 @@ $('#papers').onchange=e=>{current().paper=e.target.value;save();choose(selected)
 $('#viewer').ontoggle=inspectPdf;
 choose(selected);setInterval(clock,1000);
 
-if (location.protocol==='https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});

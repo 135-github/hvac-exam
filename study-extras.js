@@ -4,6 +4,12 @@
   const root = new URL('./', document.currentScript.src);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let registration, readyOffline = false, offlineFailure = false, updateChosen = false;
+  let newerController = false;
+  let controller = navigator.serviceWorker?.controller;
+  const watched = new WeakSet();
+  function updateAvailable() {
+    return newerController || !!(navigator.serviceWorker?.controller && registration?.waiting);
+  }
   let lastPointerAt=0;
   document.addEventListener('pointerdown',()=>{lastPointerAt=Date.now();},true);
   const steps = ['找问题', '写做法', '说理由'];
@@ -93,7 +99,10 @@
   }
   function refreshStatus() {
     document.querySelectorAll('[data-offline-status]').forEach(el=>el.textContent=statusText());
-    document.querySelectorAll('[data-update-site]').forEach(el=>el.hidden=!registration?.waiting);
+    const available=updateAvailable();
+    document.querySelectorAll('[data-update-site]').forEach(el=>el.hidden=!available);
+    const banner=document.getElementById('site-update-banner');
+    if(banner)banner.hidden=!available;
   }
   function openOfflineHelp() {
     document.getElementById('offline-dialog')?.remove();
@@ -113,7 +122,8 @@
     });
   }
   function watchWorker(worker) {
-    if(!worker)return;
+    if(!worker||watched.has(worker))return;
+    watched.add(worker);
     worker.addEventListener('statechange',async()=>{
       if(worker.state==='activated'){readyOffline=await verifyCache(worker);offlineFailure=!readyOffline;}
       if(worker.state==='redundant'&&!readyOffline)offlineFailure=true;
@@ -125,24 +135,40 @@
     try{
       registration=await navigator.serviceWorker.register(new URL('sw.js',root),{scope:root.pathname,updateViaCache:'none'});
       watchWorker(registration.installing);
-      registration.addEventListener('updatefound',()=>watchWorker(registration.installing));
+      registration.onupdatefound=()=>watchWorker(registration.installing);
+      refreshStatus();
       if(registration.active){readyOffline=await verifyCache(registration.active);offlineFailure=!readyOffline;}
       await registration.update();refreshStatus();
     }catch{offlineFailure=!readyOffline;refreshStatus();}
   }
   function applyUpdate() {
-    if(!registration?.waiting)return;
+    if(updateChosen||!updateAvailable())return;
     // App inputs already save on each change; flush any pending answer before reloading.
-    window.dispatchEvent(new Event('study-before-update'));
-    updateChosen=true;registration.waiting.postMessage({type:'ACTIVATE_UPDATE'});
+    if(!window.dispatchEvent(new Event('study-before-update',{cancelable:true})))return;
+    updateChosen=true;
+    if(registration?.waiting)registration.waiting.postMessage({type:'ACTIVATE_UPDATE'});
+    else location.reload();
   }
   window.StudyExtras={home,caseSteps,choose,pointerRecent:()=>Date.now()-lastPointerAt<500};
   window.addEventListener('online',()=>{refreshStatus();setupOffline();});
   window.addEventListener('offline',refreshStatus);
   if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(updateChosen)location.reload();else verifyCache(navigator.serviceWorker.controller).then(ready=>{readyOffline=ready;refreshStatus();});
+    const next=navigator.serviceWorker.controller;
+    if(controller && next && controller!==next)newerController=true;
+    controller=next;
+    if(updateChosen){location.reload();return;}
+    refreshStatus();
+    verifyCache(next).then(ready=>{readyOffline=ready;refreshStatus();});
   });
   document.addEventListener('DOMContentLoaded',()=>{
+    const banner=document.createElement('div');
+    banner.id='site-update-banner';banner.hidden=true;
+    const action=document.createElement('button');
+    action.type='button';action.textContent='有新版本 · 保存并刷新';action.onclick=applyUpdate;
+    banner.append(action);document.body.prepend(banner);
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden && navigator.onLine && registration)registration.update().catch(()=>{});
+    });
     const menu=document.querySelector('.tool-menu');
     if(menu){
       const migration=document.createElement('button');migration.id='migration-pilot';migration.textContent='记录迁移试点 · 通风空调';migration.onclick=()=>{window.dispatchEvent(new Event('study-before-update'));location.href=new URL('migration/',root).href;};menu.append(migration);

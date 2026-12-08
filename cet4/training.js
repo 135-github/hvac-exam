@@ -111,7 +111,7 @@ function mockReview(source,m) {
    cell.append(el('b','','第 '+n+' 题'),el('span','','作答 '+(m.picks[n]||'—')),note);
    presentResult(cell,note,source,n,m.picks[n]);grid.append(cell);
   }
-  if(!grid.childElementCount)grid.append(el('p','','本次没有这类题。'));
+  if(!grid.childElementCount)grid.append(el('p','review-empty','本次没有这类题。'));
  }
  for(const [mode,label] of modes){
   const count=numbers.filter(n=>mode==='all'||stateOf(n)===mode).length;

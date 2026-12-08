@@ -22,9 +22,11 @@ html[data-theme=battleground] .option.incorrect .option-state,html[data-theme=ba
 html[data-theme=battleground] .cet-planner {--correct-bg:#203e30;--wrong-bg:#502f30}
 html[data-theme=battleground] .cet-planner :is(.practice,.retry) {background:#25332e;color:#eef3eb}
 html[data-theme=battleground] .cet-planner :is(.practice,.task) a {color:#f2d77c}
-html[data-theme=battleground] .cet-planner :is(select,option) {color-scheme:dark;background:#202d28;color:#f3f5ed;border-color:#81928a}
+html[data-theme=battleground] .cet-planner :is(select,option,textarea) {color-scheme:dark;background:#202d28;color:#f3f5ed;border-color:#81928a}
 html[data-theme=battleground] .cet-planner #dates [aria-pressed=true],
 html[data-theme=battleground] .cet-planner #tasks :is(.letter-choices,.mock-review) [aria-pressed=true] {background:#f2ca55;color:#17211d;box-shadow:inset 0 -3px #987928}
 html[data-theme=battleground] .cet-planner [data-status=right] {background:var(--correct-bg);color:#c9f6d4;border-color:#7eb591}
 html[data-theme=battleground] .cet-planner [data-status=wrong] {background:var(--wrong-bg);color:#ffdbd7;border-color:#cf8c86}
 html[data-theme=battleground] .cet-planner :is([data-status=blank],[data-status=pending]) {background:#333c39;color:#dce3de;border-color:#849188}
+
+html[data-theme=battleground] .cet-planner textarea::placeholder {color:#b8c8bf;opacity:1}

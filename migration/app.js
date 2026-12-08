@@ -114,5 +114,4 @@
  window.addEventListener('pilot-db-closed',()=>{dbReady=false;$('db-status').textContent='数据库版本已变化，请重新打开此页。';syncButtons();});
  window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue='';}});
  refreshState();storageInfo();
- if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).catch(()=>{});
 })();

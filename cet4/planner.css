@@ -60,3 +60,5 @@ html[data-theme=battleground] .index,html[data-theme=battleground] select,html[d
  .letter-choices {gap:6px}
  .letter-choices button {min-height:44px;min-width:44px}
 }
+
+.review-grid > .review-empty {grid-column:1 / -1;margin:.5rem 0;color:var(--dim)}
