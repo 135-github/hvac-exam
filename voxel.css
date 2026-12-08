@@ -64,3 +64,6 @@ html[data-theme="voxel"] dialog::backdrop{background:#25351d70;backdrop-filter:n
 @media(max-width:350px){.site-header{padding-inline:12px}#brand{font-size:14px}.brand-mark{width:27px}.tools>summary{padding-inline:7px}.header-actions{gap:4px}}
 @media(prefers-reduced-motion:reduce){html[data-theme="voxel"] button{transition:none}}
 @media print{html[data-theme="voxel"] body{background:white}html[data-theme="voxel"] :is(.panel,.card,.letter,.list-item){box-shadow:none;background:white}}
+
+
+html[data-theme=voxel] #dates .date[aria-pressed=true] {background:#365c2e;color:#fff;border:2px solid #223f1e;box-shadow:inset 0 -4px #243f1e,inset 0 2px #789761}

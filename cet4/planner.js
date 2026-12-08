@@ -58,35 +58,40 @@ function inspectPdf(){
  const frame=el('iframe');frame.src=paper().pdf;frame.title=paper().name+' 试卷 PDF';frame.style='width:100%;height:65vh;border:0';holder.append(frame,link('未显示？单独打开试卷',paper().pdf));
 }
 function answerSheet(root, range){
- const p=paper(),s=sheet(),grid=el('div','answergrid'),result=el('p','result'),selects=[];
- const sheetArea=el('div'),full=range[0]<=25?[1,25]:[26,55];
+ const p=paper(),s=sheet(),holder=el('div'),full=range[0]<=25?[1,25]:[26,55];
  let expanded=false;
- const toggle=btn('显示本卷全部'+(full[0]===1?'听力':'阅读')+'题',()=>{
-  expanded=!expanded;
-  toggle.textContent=expanded?'返回当日题号':'显示本卷全部'+(full[0]===1?'听力':'阅读')+'题';
-  toggle.setAttribute('aria-expanded',String(expanded));
-  renderSheet(expanded?full:range);
- });
- if(range[0]!==full[0]||range[1]!==full[1]){toggle.setAttribute('aria-expanded','false');root.append(toggle);}
- root.append(sheetArea);
- function renderSheet([first,last]){
- sheetArea.replaceChildren();grid.replaceChildren();selects.length=0;result.textContent='';
- const card=el('details','inline-card');card.open=true;card.append(el('summary','','答题卡 · '+first+'–'+last+' 题'),grid);
- sheetArea.append(el('p','',p.name+' · 第 '+first+'–'+last+' 题'),paperView(p,first,last),card);
- for(let n=first;n<=last;n++){
-  const label=el('label','',String(n)),select=answerInput(p,n);
-  select.value=s.picks[n]||'';select.onchange=()=>{if(select.value){s.picks[n]=select.value;captureWork(current(),n<=25?1:2,p,n);}else delete s.picks[n];save();result.textContent='';};
-  selects.push([n,select]);label.append(select);grid.append(label);
+ if(range[0]!==full[0]||range[1]!==full[1]){
+  const label='显示本卷全部'+(full[0]===1?'听力':'阅读')+'题';
+  const toggle=btn(label,()=>{
+   expanded=!expanded;toggle.textContent=expanded?'返回当日题号':label;
+   toggle.setAttribute('aria-expanded',String(expanded));render(expanded?full:range);
+  });
+  toggle.setAttribute('aria-expanded','false');root.append(toggle);
  }
- result.setAttribute('aria-live','polite');
- sheetArea.append(btn('核对已答题',()=>{
-  let count=0,right=0;const wrong=[],pending=[];
-  for(const [n,input] of selects){if(!input.value)continue;recordCheck(p,s,n,input.value,dates[selected]);captureWork(current(),n<=25?1:2,p,n);count++;if(n<=25&&!p.confirmed.includes(n)){pending.push(n);continue}const expected=p.key[n-1];if(input.value===expected)right++;else wrong.push(n+' 题 '+input.value+' → '+expected);}
-  save();result.textContent=count?'已答 '+count+' 题，可核对 '+(count-pending.length)+' 题，答对 '+right+' 题，未答 '+(selects.length-count)+' 题。'+(pending.length?'待核、不计分：'+pending.join('、')+'。':'')+(wrong.length?'订正：'+wrong.join('，'):''):'先选择至少一道题的答案。';
- }),result,link('查看本套参考解析',p.answers));
+ root.append(holder);
+ function render([first,last]){
+  const card=el('details','inline-card'),result=el('p','result');
+  card.open=true;result.setAttribute('aria-live','polite');
+  const {root:groups,rows}=questionGroups(p,p,[first,last],s.picks,(n,value)=>{
+   if(value){s.picks[n]=value;captureWork(current(),n<=25?1:2,p,n);}else delete s.picks[n];
+   save();result.textContent='';
+  });
+  card.append(el('summary','','答题卡 · '+first+'–'+last+' 题'),groups);
+  const check=btn('核对已答题',()=>{
+   const totals={blank:0,pending:0,right:0,wrong:0};
+   for(const {n,cell,note} of rows){
+    const value=s.picks[n];
+    totals[presentResult(cell,note,p,n,value)]++;
+    if(value){recordCheck(p,s,n,value,dates[selected]);captureWork(current(),n<=25?1:2,p,n);}
+   }
+   save();
+   result.textContent='答对 '+totals.right+' · 错误 '+totals.wrong+' · 待核 '+totals.pending+' · 未答 '+totals.blank;
+  },'check-sheet');
+  holder.replaceChildren(el('p','',p.name+' · 第 '+first+'–'+last+' 题'),paperView(p,first,last),card,check,result,link('查看本套参考解析',p.answers));
  }
- renderSheet(range);
+ render(range);
 }
+
 function activities(k,plan,root){
  const p=paper();
  if(k===0){
@@ -121,10 +126,11 @@ function choose(i){
  if(i===10)instructions[1]='只重听昨天最不确定的两题。';
  $('#focus').textContent='计划用卷：'+papers[plan[1]].name+'。今日听力第 '+plan[2][0]+'–'+plan[2][1]+' 题，其中 '+p.confirmed.filter(n=>n>=plan[2][0]&&n<=plan[2][1]).length+' 题可核对。';
  $('#resources').replaceChildren(link('打开试卷 PDF',p.pdf),link('来源逐题自测',p.page),link('答案解析 PDF',p.answers));
- $('#viewer').open=false;inspectPdf();refreshStatus();
+ $('#viewer').open=false;inspectPdf();
  const tasks=$('#tasks');tasks.replaceChildren();
  $('#paper-panel').hidden=!!d.mock;$('#focus').hidden=!!d.mock;
- if(d.mock){mockPage(tasks,d);clock();return;}
+ if(d.mock){mockPage(tasks,d);refreshStatus();clock();return;}
+ refreshStatus();
  mockSetup(tasks,d);
  sections.forEach((name,k)=>{
   const box=el('details','task'),summary=el('summary'),index=el('span','index',d.done[k]?'✓':String(k+1).padStart(2,'0'));
@@ -172,6 +178,7 @@ function toggleTimer(k){
 }
 dates.forEach((d,i)=>$('#day').add(new Option(d.slice(5).replace('-',' / '),i)));$('#day').onchange=e=>choose(Number(e.target.value));$('#note').oninput=e=>{current().note=e.target.value;save()};
 $('#backup').onclick=()=>{let a=el('a'),u=URL.createObjectURL(new Blob([JSON.stringify(exportData(),null,2)],{type:'application/json'}));a.href=u;a.download='四级学习记录.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+$('#import-button').onclick=()=>$('#import').click();
 $('#import').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(x.format!==key)throw Error();let fresh=validate(x.state);if(confirm('用这份备份替换当前学习记录？')){state=fresh;save();choose(selected);$('#io').textContent='记录已导入。'}}catch{$('#io').textContent='无法识别此备份，当前记录已保留。'}e.target.value=''};
 papers.forEach(p=>$('#papers').add(new Option(p.name+' · 听力可核 '+p.confirmed.length+'/25'+(p.partialAudio?' · 节选录音':p.id==='202512-2'?' · 建议预留模考':''),p.id)));
 $('#papers').onchange=e=>{current().paper=e.target.value;save();choose(selected)};

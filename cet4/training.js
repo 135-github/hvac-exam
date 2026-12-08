@@ -11,10 +11,10 @@ function rememberEdition(p) {
  const editions=state.editions||={};
  editions[sourceEdition+'/'+p.id] ||= provenance(p);
 }
-function recordCheck(p,s,n,value,date) {
+function recordCheck(p,s,n,value,date,source=p,edition=sourceEdition) {
  rememberEdition(p);
  s.first ||= {};
- if(!s.first[n]) s.first[n]={value,date,expected:hasKey(p,n)?p.key[n-1]:null,edition:sourceEdition,legacy:!!s.legacy?.[n]};
+ if(!s.first[n]) s.first[n]={value,date,expected:hasKey(source,n)?source.key[n-1]:null,edition,legacy:!!s.legacy?.[n]};
 }
 function reviewQueue(date) {
  const queue=[];
@@ -51,6 +51,75 @@ function answerInput(p,n,value='') {
  for(const ch of letters(p,n)) input.add(new Option(ch,ch));
  input.value=value;return input;
 }
+function answerStatus(source,n,value) {
+ if(!value)return 'blank';
+ if(!hasKey(source,n))return 'pending';
+ return value===source.key[n-1]?'right':'wrong';
+}
+const statusLabels={blank:'未答',pending:'待核',right:'✓ 正确',wrong:'✗ 错误'};
+function presentResult(cell,note,source,n,value) {
+ const status=answerStatus(source,n,value);
+ cell.dataset.status=status;
+ note.textContent=statusLabels[status]+(status==='wrong'?' · 参考 '+source.key[n-1]:'');
+ return status;
+}
+function questionGroups(p,source,[first,last],picks,onPick) {
+ const root=el('div','question-groups'),rows=[];
+ const sections=[[1,25,'听力'],[26,35,'选词填空'],[36,45,'长篇阅读'],[46,55,'仔细阅读']];
+ for(const [a,b,title] of sections){
+  if(first>b||last<a)continue;
+  const group=el('section','question-section'),grid=el('div','question-grid');
+  if(a!==1)group.append(el('h4','',title+'（'+a+'–'+b+'）'));
+  group.append(grid);root.append(group);
+  for(let n=Math.max(a,first);n<=Math.min(b,last);n++){
+   const cell=el('div','question-cell'),note=el('small','answer-status');
+   const hint=hasKey(source,n)?'':'待核';
+   cell.append(el('b','','第 '+n+' 题'));
+   const change=value=>{
+    delete cell.dataset.status;note.textContent=hint;onPick(n,value);
+   };
+   if(a===1||a===46){
+    const choices=el('div','letter-choices');
+    choices.setAttribute('role','group');choices.setAttribute('aria-label','第 '+n+' 题答案');
+    for(const letter of 'ABCD'){
+     const option=btn(letter,()=>{
+      const value=option.getAttribute('aria-pressed')==='true'?'':letter;
+      for(const other of choices.children)other.setAttribute('aria-pressed',String(other.textContent===value));
+      change(value);
+     });
+     option.setAttribute('aria-pressed',String(letter===picks[n]));choices.append(option);
+    }
+    cell.append(choices);
+   }else{
+    const select=answerInput(p,n,picks[n]);select.onchange=()=>change(select.value);cell.append(select);
+   }
+   note.textContent=hint;cell.append(note);grid.append(cell);rows.push({n,cell,note});
+  }
+ }
+ return {root,rows};
+}
+function mockReview(source,m) {
+ const review=el('details','mock-review'),filters=el('div','actionbar'),grid=el('div','review-grid');
+ const numbers=Array.from({length:55},(_,i)=>i+1);
+ const stateOf=n=>answerStatus(source,n,m.picks[n]);
+ const modes=[['all','全部'],['wrong','只看错题'],['pending','只看待核']];
+ function show(mode){
+  for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+  grid.replaceChildren();
+  for(const n of numbers.filter(n=>mode==='all'||stateOf(n)===mode)){
+   const cell=el('div','question-cell'),note=el('small','answer-status');
+   cell.append(el('b','','第 '+n+' 题'),el('span','','作答 '+(m.picks[n]||'—')),note);
+   presentResult(cell,note,source,n,m.picks[n]);grid.append(cell);
+  }
+  if(!grid.childElementCount)grid.append(el('p','','本次没有这类题。'));
+ }
+ for(const [mode,label] of modes){
+  const count=numbers.filter(n=>mode==='all'||stateOf(n)===mode).length;
+  const button=btn(label+'（'+count+'）',()=>show(mode));button.dataset.mode=mode;filters.append(button);
+ }
+ review.append(el('summary','','逐题查看本次作答'),filters,grid);show('all');return review;
+}
+
 function paperView(p,item,last=item) {
  const box=el('details','paper-view'),start=typeof item==='number'?p.pages[item-1]:p[item+'Page'];
  const end=typeof last==='number'?p.pages[last-1]:start;
@@ -147,21 +216,31 @@ function finishMock(d,when,date=dates[selected]) {
  const m=d.mock;if(m.finish)return;
  m.finish=Math.min(when,m.start+7200000);
  const p=getPaper(m.paper),s=state.sheets[p.id]||={picks:{},text:{}};
- for(const [n,v] of Object.entries(m.picks))recordCheck(p,s,+n,v,date);
+ const edition=m.edition||sourceEdition,source=state.editions?.[edition+'/'+p.id]||p;
+ for(const [n,v] of Object.entries(m.picks))recordCheck(p,s,+n,v,date,source,edition);
  save();
+}
+function leaveMockButton(d) {
+ const m=d.mock;
+ const label=m.finish?'重置本次模考，返回常规 7 项训练':'放弃模考，返回常规 7 项训练';
+ return btn(label,()=>{
+  if(!m.finish && Date.now()>=m.start+7200000){choose(selected);return;}
+  const message=m.finish?'清除这次已交卷的模考作答和草稿？已登记的复盘记录将保留。':'放弃本次模考？本次答案、作文和翻译草稿将清除，未经核对的作答不会进入复盘。';
+  if(!confirm(message+' 确认后返回当日常规 7 项训练。'))return;
+  delete d.mock;
+  save();choose(selected);$('#day').focus();
+ });
 }
 function mockPage(root,d) {
  const m=d.mock,p=getPaper(m.paper),source=state.editions?.[(m.edition||sourceEdition)+'/'+p.id]||p;
  if(!m.finish && Date.now()>=m.start+7200000)finishMock(d,m.start+7200000);
- root.append(el('h3','',p.name+' · 两小时压缩模考'));
+ root.append(el('h3','',p.name+' · 两小时压缩模考'),link('打开本套原卷 PDF',p.pdf));
  if(m.finish) {
   let scored=0,right=0;
   for(const [n,v] of Object.entries(m.picks)){if(hasKey(source,+n)){scored++;if(source.key[n-1]===v)right++;}}
   root.append(el('p','result','已交卷 · 用时 '+stamp((m.finish-m.start)/1000)+' · 客观题已答 '+Object.keys(m.picks).length+'/55，可核 '+scored+' 题，答对 '+right+' 题。'),link('查看本套参考解析',p.answers));
   for(const [k,title] of [['essay','作文'],['translation','翻译']])root.append(el('h4','',title),el('p','draft-copy',m[k]||'未填写'));
-  const review=el('details');review.append(el('summary','','逐题查看本次作答'));
-  for(let n=1;n<=55;n++)review.append(el('p','','第 '+n+' 题　作答 '+(m.picks[n]||'—')+'　'+(hasKey(source,n)?'参考 '+source.key[n-1]:'待核')));
-  root.append(review);return;
+  root.append(mockReview(source,m),leaveMockButton(d));return;
  }
  const clockLine=el('p','result');clockLine.id='mock-clock';
  root.append(clockLine,el('p','','按写作 30、听力 25、阅读 40、翻译 25 分钟推进。到 120 分钟自动交卷。'));
@@ -173,13 +252,15 @@ function mockPage(root,d) {
   }else{
    const first=i===1?1:26,last=i===1?25:55;
    body.append(paperView(p,first,last));if(i===1)body.append(audioPractice(p,[1,25]));
-   const grid=el('div','answergrid');
-   for(let n=first;n<=last;n++){const l=el('label','',String(n)),input=answerInput(p,n,m.picks[n]);input.onchange=()=>{if(Date.now()>=m.start+7200000){choose(selected);return;}if(input.value)m.picks[n]=input.value;else delete m.picks[n];save();};l.append(input);grid.append(l);}
-   body.append(grid);
+   const sheet=questionGroups(p,source,[first,last],m.picks,(n,value)=>{
+    if(Date.now()>=m.start+7200000){choose(selected);return;}
+    if(value)m.picks[n]=value;else delete m.picks[n];save();
+   });
+   body.append(sheet.root);
   }
   root.append(box);
  }
- root.append(btn('提前交卷',()=>{if(confirm('交卷后将锁定本次作答，确定交卷？')){finishMock(d,Date.now());choose(selected);}}));
+ root.append(btn('提前交卷',()=>{if(confirm('交卷后将锁定本次作答，确定交卷？')){finishMock(d,Date.now());choose(selected);}}),leaveMockButton(d));
 }
 function tickMock() {
  for(const [date,day] of Object.entries(state.days)){
